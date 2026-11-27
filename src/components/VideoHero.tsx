@@ -37,6 +37,15 @@ export function VideoHero({ src, poster, overlay, cornerLogo, children }: VideoH
   // propio "poster") hasta que decodifica el primer cuadro — o para siempre
   // si la conexión se atasca. Así nunca se ve una pantalla negra.
   const [reproduciendo, setReproduciendo] = useState(false);
+  // Segundos que le faltan al video (cuenta regresiva tipo anuncio de
+  // YouTube: 4, 3, 2, 1). Sale de la duración real del archivo, así que sirve
+  // para cualquier video que se agregue sin tener que anotar su duración.
+  const [restante, setRestante] = useState<number | null>(null);
+  const actualizarRestante = () => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration)) return;
+    setRestante(Math.max(0, Math.ceil(video.duration - video.currentTime)));
+  };
   const contentRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -207,6 +216,7 @@ export function VideoHero({ src, poster, overlay, cornerLogo, children }: VideoH
           muted
           playsInline
           preload="auto"
+          onTimeUpdate={actualizarRestante}
           onEnded={reveal}
           onError={reveal}
           style={{
@@ -220,6 +230,37 @@ export function VideoHero({ src, poster, overlay, cornerLogo, children }: VideoH
             transition: "opacity .25s ease",
           }}
         />
+
+        {reproduciendo && restante !== null && restante > 0 && (
+          <div
+            aria-label={`Quedan ${restante} segundos de video`}
+            style={{
+              position: "absolute",
+              top: "94px",
+              left: "24px",
+              zIndex: 4,
+              minWidth: "42px",
+              height: "42px",
+              padding: "0 12px",
+              boxSizing: "border-box",
+              borderRadius: "21px",
+              border: "1px solid rgba(201,168,118,0.4)",
+              background: "rgba(11,10,9,0.72)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: "var(--font-montserrat), sans-serif",
+              fontWeight: 400,
+              fontSize: "15px",
+              letterSpacing: "0.04em",
+              color: "#e6d3ac",
+              fontVariantNumeric: "tabular-nums",
+              pointerEvents: "none",
+            }}
+          >
+            {restante}
+          </div>
+        )}
 
         <button
           type="button"
